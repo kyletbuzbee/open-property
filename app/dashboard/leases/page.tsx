@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation'
 import { FileText } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { getVacantUnitsForSelect } from '@/actions/leases'
+import { CreateLeaseDialog } from './create-lease-dialog'
 
 /**
  * Leases Page (Server Component)
- * Landlords/admins see all leases across their properties.
+ * Landlords/admins see all leases + a "Create Lease" button.
  * Tenants see only their own active lease.
  */
 export default async function LeasesPage() {
@@ -56,6 +58,10 @@ export default async function LeasesPage() {
 
   const leaseList = leases ?? []
 
+  // Fetch vacant units for the Create Lease dialog (landlord/admin only)
+  const vacantUnits =
+    role === 'tenant' ? [] : await getVacantUnitsForSelect()
+
   // Format rent from cents to dollars
   function formatRent(cents: number): string {
     return new Intl.NumberFormat('en-US', {
@@ -65,7 +71,9 @@ export default async function LeasesPage() {
     }).format(cents / 100)
   }
 
-  function statusColor(status: string): 'default' | 'secondary' | 'destructive' {
+  function statusColor(
+    status: string
+  ): 'default' | 'secondary' | 'destructive' {
     switch (status) {
       case 'active':
         return 'default'
@@ -81,15 +89,22 @@ export default async function LeasesPage() {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          {role === 'tenant' ? 'My Lease' : 'Leases'}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {role === 'tenant'
-            ? 'View your current lease details'
-            : 'Manage all leases across your properties'}
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {role === 'tenant' ? 'My Lease' : 'Leases'}
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {role === 'tenant'
+              ? 'View your current lease details'
+              : 'Manage all leases across your properties'}
+          </p>
+        </div>
+
+        {/* Create Lease button — landlord/admin only */}
+        {role !== 'tenant' && (
+          <CreateLeaseDialog units={vacantUnits} />
+        )}
       </div>
 
       {/* Empty state */}
@@ -104,7 +119,7 @@ export default async function LeasesPage() {
             <p className="mt-1 text-xs text-gray-400">
               {role === 'tenant'
                 ? 'You have no active leases at this time.'
-                : 'Create a lease by linking a tenant to a unit.'}
+                : 'Click "Create Lease" to link a tenant to a unit.'}
             </p>
           </CardContent>
         </Card>
@@ -132,7 +147,10 @@ export default async function LeasesPage() {
                     {property?.name ?? 'Unknown Property'}
                     {unit?.unit_number ? ` — Unit ${unit.unit_number}` : ''}
                   </CardTitle>
-                  <Badge variant={statusColor(lease.status)} className="capitalize">
+                  <Badge
+                    variant={statusColor(lease.status)}
+                    className="capitalize"
+                  >
                     {lease.status}
                   </Badge>
                 </div>
@@ -145,12 +163,16 @@ export default async function LeasesPage() {
                 {role !== 'tenant' && tenant && (
                   <div className="flex justify-between">
                     <span className="text-gray-400">Tenant</span>
-                    <span className="font-medium">{tenant.full_name ?? tenant.email ?? '—'}</span>
+                    <span className="font-medium">
+                      {tenant.full_name ?? tenant.email ?? '—'}
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span className="text-gray-400">Rent</span>
-                  <span className="font-medium">{formatRent(lease.rent_amount)}/mo</span>
+                  <span className="font-medium">
+                    {formatRent(lease.rent_amount)}/mo
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-400">Start</span>

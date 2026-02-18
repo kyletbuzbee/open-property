@@ -1,0 +1,33 @@
+# Dependencies — reinstalled inside the container
+node_modules
+npm-debug.log*
+
+# Next.js build output — rebuilt inside the container
+.next
+out
+build
+
+# Environment files — NEVER bake secrets into the image
+.env
+.env.*
+!.env.example
+
+# Version control
+.git
+.gitignore
+
+# Editor / OS artifacts
+.DS_Store
+*.pem
+.vscode
+
+# Test & coverage artifacts
+coverage
+__tests__
+
+# TypeScript build info
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel deploy artifacts
+.vercel

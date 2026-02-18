@@ -19,7 +19,15 @@ export type UserRole = 'admin' | 'landlord' | 'tenant'
 export type UnitStatus = 'vacant' | 'occupied' | 'maintenance'
 export type LeaseStatus = 'active' | 'pending' | 'ended'
 export type TicketPriority = 'low' | 'medium' | 'high' | 'emergency'
-export type TicketCategory = 'plumbing' | 'electrical' | 'hvac' | 'other'
+// Phase 4 extended categories (migration 003 adds appliance, structural, pest)
+export type TicketCategory =
+  | 'plumbing'
+  | 'electrical'
+  | 'hvac'
+  | 'appliance'
+  | 'structural'
+  | 'pest'
+  | 'other'
 export type TicketStatus = 'open' | 'in_progress' | 'resolved'
 export type PaymentStatus = 'paid' | 'failed' | 'pending'
 
@@ -214,6 +222,7 @@ export interface Database {
           priority: TicketPriority
           category: TicketCategory
           status: TicketStatus
+          summary: string | null
           created_at: string
           updated_at: string
         }
@@ -226,6 +235,7 @@ export interface Database {
           priority?: TicketPriority
           category?: TicketCategory
           status?: TicketStatus
+          summary?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -238,6 +248,7 @@ export interface Database {
           priority?: TicketPriority
           category?: TicketCategory
           status?: TicketStatus
+          summary?: string | null
           created_at?: string
           updated_at?: string
         }

@@ -5,10 +5,14 @@ import { DataTable } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ColumnDef } from '@tanstack/react-table'
-import type { MaintenanceTicket, TicketPriority, TicketCategory } from '@/types/database.types'
+import type {
+  MaintenanceTicket,
+  TicketPriority,
+  TicketCategory,
+} from '@/types/database.types'
 
 // ─────────────────────────────────────────────
-// Column configs
+// Phase 4: Extended color maps
 // ─────────────────────────────────────────────
 
 const priorityColors: Record<TicketPriority, string> = {
@@ -22,16 +26,32 @@ const categoryColors: Record<TicketCategory, string> = {
   plumbing: 'bg-blue-100 text-blue-700',
   electrical: 'bg-purple-100 text-purple-700',
   hvac: 'bg-teal-100 text-teal-700',
+  appliance: 'bg-orange-100 text-orange-700',
+  structural: 'bg-stone-100 text-stone-700',
+  pest: 'bg-green-100 text-green-700',
   other: 'bg-gray-100 text-gray-700',
 }
+
+// ─────────────────────────────────────────────
+// Column configs — Phase 4 adds AI summary column
+// ─────────────────────────────────────────────
 
 const ticketColumns: ColumnDef<MaintenanceTicket>[] = [
   {
     accessorKey: 'title',
     header: 'Issue',
-    cell: ({ row }) => (
-      <span className="font-medium">{row.getValue('title')}</span>
-    ),
+    cell: ({ row }) => {
+      const title = row.getValue('title') as string
+      const summary = (row.original as MaintenanceTicket).summary
+      return (
+        <div>
+          <span className="font-medium">{title}</span>
+          {summary && (
+            <p className="mt-0.5 text-xs text-gray-400 italic">{summary}</p>
+          )}
+        </div>
+      )
+    },
   },
   {
     accessorKey: 'priority',
@@ -41,7 +61,7 @@ const ticketColumns: ColumnDef<MaintenanceTicket>[] = [
       return (
         <Badge
           variant="secondary"
-          className={`rounded-full capitalize ${priorityColors[priority]}`}
+          className={`rounded-full capitalize ${priorityColors[priority] ?? ''}`}
         >
           {priority}
         </Badge>
@@ -56,7 +76,7 @@ const ticketColumns: ColumnDef<MaintenanceTicket>[] = [
       return (
         <Badge
           variant="secondary"
-          className={`rounded-full capitalize ${categoryColors[category]}`}
+          className={`rounded-full capitalize ${categoryColors[category] ?? ''}`}
         >
           {category}
         </Badge>
@@ -102,10 +122,10 @@ const ticketColumns: ColumnDef<MaintenanceTicket>[] = [
 ]
 
 /**
- * Maintenance Page (Server Component)
+ * Maintenance Page (Server Component) — Phase 4
  *
  * - Tenants: See a submit form + their own ticket history
- * - Landlords/Admins: See all tickets for their properties
+ * - Landlords/Admins: See all tickets for their properties with AI summary
  */
 export default async function MaintenancePage() {
   const supabase = await createClient()

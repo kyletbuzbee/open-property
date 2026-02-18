@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { z } from 'zod'
-import { Loader2, Sparkles, AlertTriangle } from 'lucide-react'
+import { Loader2, Sparkles, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { createClient } from '@/lib/supabase/client'
@@ -38,7 +38,7 @@ const maintenanceSchema = z.object({
 type MaintenanceFormValues = z.infer<typeof maintenanceSchema>
 
 // ─────────────────────────────────────────────
-// AI tag display helpers
+// AI tag display helpers — Phase 4 extended categories
 // ─────────────────────────────────────────────
 
 const priorityColors: Record<TicketPriority, string> = {
@@ -52,12 +52,17 @@ const categoryColors: Record<TicketCategory, string> = {
   plumbing: 'bg-blue-100 text-blue-700',
   electrical: 'bg-purple-100 text-purple-700',
   hvac: 'bg-teal-100 text-teal-700',
+  appliance: 'bg-orange-100 text-orange-700',
+  structural: 'bg-stone-100 text-stone-700',
+  pest: 'bg-green-100 text-green-700',
   other: 'bg-gray-100 text-gray-700',
 }
 
 interface AITags {
   priority: TicketPriority
   category: TicketCategory
+  summary: string
+  safety_warning: string | null
 }
 
 interface MaintenanceRequestFormProps {
@@ -68,14 +73,15 @@ interface MaintenanceRequestFormProps {
 }
 
 /**
- * Maintenance Request Form (Tenant)
+ * Maintenance Request Form (Tenant) — Phase 4
  *
  * Flow:
  * 1. Tenant fills title + description
  * 2. On submit → POST /api/analyze-ticket with description
- * 3. LLM returns { priority, category }
- * 4. Insert full row into maintenance_tickets with AI tags
- * 5. Show success toast + reset form
+ * 3. LLM returns { priority, category, summary, safety_warning }
+ * 4. If safety_warning exists → show prominent red alert to tenant
+ * 5. Insert full row into maintenance_tickets with AI tags + summary
+ * 6. Show success toast + reset form
  */
 export function MaintenanceRequestForm({
   unitId,
@@ -103,6 +109,8 @@ export function MaintenanceRequestForm({
       setAiAnalyzing(true)
       let priority: TicketPriority = 'medium'
       let category: TicketCategory = 'other'
+      let summary = ''
+      let safety_warning: string | null = null
 
       try {
         const aiResponse = await fetch('/api/analyze-ticket', {
@@ -117,12 +125,14 @@ export function MaintenanceRequestForm({
           }
           priority = aiData.priority
           category = aiData.category
+          summary = aiData.summary ?? ''
+          safety_warning = aiData.safety_warning ?? null
 
           if (aiData.warning) {
             console.warn('[AI triage] Fallback used:', aiData.warning)
           }
 
-          setAiTags({ priority, category })
+          setAiTags({ priority, category, summary, safety_warning })
         }
       } catch (aiErr) {
         // AI analysis is non-blocking — proceed with defaults
@@ -154,6 +164,8 @@ export function MaintenanceRequestForm({
           priority,
           category,
           status: 'open',
+          // Store AI-generated summary (Phase 4)
+          summary: summary || null,
         })
 
       if (insertError) {
@@ -163,7 +175,9 @@ export function MaintenanceRequestForm({
 
       // ── Step 3: Success ────────────────────────────────────
       toast.success('Maintenance request submitted!', {
-        description: `Tagged as ${priority} priority · ${category}`,
+        description: summary
+          ? `AI summary: "${summary}"`
+          : `Tagged as ${priority} priority · ${category}`,
       })
 
       form.reset()
@@ -190,29 +204,56 @@ export function MaintenanceRequestForm({
         </div>
       )}
 
-      {/* AI tags preview — shown after analysis before DB insert */}
+      {/* 🚨 Safety warning — shown prominently if AI flags danger */}
+      {aiTags?.safety_warning && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4"
+        >
+          <ShieldAlert
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="font-semibold text-red-800">⚠️ Safety Alert</p>
+            <p className="mt-0.5 text-sm text-red-700">
+              {aiTags.safety_warning}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* AI tags preview — shown after analysis */}
       {aiTags && !submitting && (
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 px-4 py-3"
+          className="space-y-2 rounded-xl bg-gray-50 px-4 py-3"
         >
-          <span className="flex items-center gap-1 text-sm text-gray-500">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            AI tagged:
-          </span>
-          <Badge
-            variant="secondary"
-            className={`rounded-full capitalize ${priorityColors[aiTags.priority]}`}
-          >
-            {aiTags.priority} priority
-          </Badge>
-          <Badge
-            variant="secondary"
-            className={`rounded-full capitalize ${categoryColors[aiTags.category]}`}
-          >
-            {aiTags.category}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1 text-sm text-gray-500">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              AI tagged:
+            </span>
+            <Badge
+              variant="secondary"
+              className={`rounded-full capitalize ${priorityColors[aiTags.priority]}`}
+            >
+              {aiTags.priority} priority
+            </Badge>
+            <Badge
+              variant="secondary"
+              className={`rounded-full capitalize ${categoryColors[aiTags.category]}`}
+            >
+              {aiTags.category}
+            </Badge>
+          </div>
+          {aiTags.summary && (
+            <p className="text-xs text-gray-500">
+              <span className="font-medium">Summary:</span> {aiTags.summary}
+            </p>
+          )}
         </div>
       )}
 
@@ -269,12 +310,15 @@ export function MaintenanceRequestForm({
             )}
           />
 
-          {/* Emergency notice */}
+          {/* Static emergency notice */}
           <div
             role="note"
             className="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 flex-shrink-0"
+              aria-hidden="true"
+            />
             <span>
               For life-threatening emergencies (fire, gas leak, flooding), call{' '}
               <strong>911</strong> immediately.
@@ -290,7 +334,10 @@ export function MaintenanceRequestForm({
           >
             {submitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {aiAnalyzing ? 'Analyzing with AI…' : 'Submitting…'}
               </>
             ) : (
