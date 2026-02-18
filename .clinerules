@@ -1,0 +1,54 @@
+# Project Context
+You are working on "OpenProperty," a modern Property Management System (PMS).
+- **Type:** SaaS Platform (Multi-tenant: Admin, Landlord, Tenant).
+- **Stack:** Next.js 15 (App Router), Supabase, Shadcn/UI, Stripe Connect, Tailwind CSS.
+
+# Tech Stack & Guidelines
+
+## 1. Frontend (Next.js + UI)
+- **Framework:** Next.js 15 (App Router). Use Server Components by default.
+- **Client Components:** Add `'use client'` only when interactivity (hooks, event listeners) is strictly necessary.
+- **Styling:** Tailwind CSS. Use `clsx` and `tailwind-merge` for conditional classes.
+- **UI Library:** Shadcn/UI.
+  - DO NOT create custom UI components from scratch if a Shadcn equivalent exists.
+  - Assume components are in `@/components/ui`.
+  - Use `lucide-react` for icons.
+- **Forms:** Use `react-hook-form` + `zod` schema validation.
+
+## 2. Backend & Database (Supabase)
+- **Client:** Use `@supabase/ssr` for all Next.js integration.
+  - Server: `createClient` from `@/utils/supabase/server`.
+  - Client: `createClient` from `@/utils/supabase/client`.
+- **Typing:** ALWAYS import `Database` from `@/types/database.types`.
+  - Never use `any` for Supabase data.
+- **Data Access:**
+  - READs: Can be done directly in Server Components.
+  - WRITEs: Must be done via Server Actions (`@/app/actions/...`).
+- **Security:**
+  - Row Level Security (RLS) is MANDATORY for every table.
+  - Never bypass RLS with `service_role` key unless writing a specific Admin script or Edge Function.
+
+## 3. Payments (Stripe Connect)
+- **Pattern:** Platform (Us) -> Connected Account (Landlord).
+- **Onboarding:** Use Standard Connect accounts.
+- **Transactions:** Create PaymentIntents with `transfer_data: { destination: landlord_stripe_id }`.
+
+## 4. Coding Standards
+- **File Structure:**
+  - Pages: `app/(dashboard)/[role]/page.tsx`
+  - Actions: `actions/[entity].ts` (e.g., `actions/properties.ts`)
+  - Components: `components/[feature]/[name].tsx`
+- **Error Handling:** Use `try/catch` in Server Actions and return standard objects: `{ success: boolean, error?: string, data?: T }`.
+- **Naming:**
+  - Tables: snake_case (e.g., `maintenance_tickets`).
+  - Variables/Functions: camelCase.
+  - Components: PascalCase.
+
+## 5. AI Features (Special Instruction)
+- When touching `analyze-ticket` logic, strictly adhere to the "Facility Manager" persona defined in `spec.md`.
+- Ensure JSON output from LLMs is validated with Zod before saving to the database.
+
+# Critical Rules (Do Not Break)
+1. Never expose secret keys in client-side code.
+2. Do not use `useEffect` for initial data fetching; use Server Components.
+3. Always validate user permissions (Role check) inside Server Actions, even if RLS exists.
