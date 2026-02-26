@@ -1,7 +1,51 @@
-# Project Context
-You are working on "OpenProperty," a modern Property Management System (PMS).
-- **Type:** SaaS Platform (Multi-tenant: Admin, Landlord, Tenant).
-- **Stack:** Next.js 15 (App Router), Supabase, Shadcn/UI, Stripe Connect, Tailwind CSS.
+# OpenProperty - Project Context & Rules
+
+You are working on "OpenProperty," a comprehensive property management platform built with modern web technologies.
+
+## 🚀 Technology Stack
+
+- **Framework:** [Next.js](https://nextjs.org/) (v15+) using the **App Router** and **Turbopack**.
+- **Language:** [TypeScript](https://www.typescriptlang.org/) for type safety.
+- **Styling:** [Tailwind CSS](https://tailwindcss.com/) (v4) with [Shadcn UI](https://ui.shadcn.com/) components.
+- **Database & Auth:** [Supabase](https://supabase.com/) (Postgres, Auth, RLS).
+- **Form Handling:** [React Hook Form](https://react-hook-form.com/) with [Zod](https://zod.dev/) validation.
+- **State Management:** Server Actions for data mutations and Next.js caching for state.
+- **Payments:** [Stripe](https://stripe.com/) for automated rent payments.
+- **AI Integration:** [OpenAI](https://openai.com/) for maintenance ticket analysis and categorization.
+
+## 📂 Project Structure
+
+- `actions/`: Next.js **Server Actions** for data operations (Properties, Units, Leases).
+- `app/`: Next.js App Router structure.
+  - `(auth)`: Login and signup routes.
+  - `api/`: API routes (e.g., OpenAI analysis).
+  - `dashboard/`: Main application interface for landlords and tenants.
+- `components/`: UI components.
+  - `ui/`: Base Shadcn UI components.
+  - `forms/`: Reusable React Hook Form implementations.
+- `lib/`: Shared utilities and configurations.
+  - `supabase/`: Client and Server Supabase instances.
+  - `validations/`: Shared Zod schemas for client and server-side validation.
+- `supabase/migrations/`: SQL migration files for database schema and RLS policies.
+- `types/`: TypeScript definitions, including `database.types.ts` generated from Supabase.
+
+## 🛠️ Development Commands
+
+- **Development:** `npm run dev` (Starts the dev server with Turbopack).
+- **Build:** `npm run build` (Builds the application for production).
+- **Lint:** `npm run lint` (Runs ESLint for code quality).
+- **Start:** `npm run start` (Starts the production server).
+
+## 📜 Environment Variables
+
+Ensure the following variables are set in `.env.local`:
+- `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase anonymous key.
+- `SUPABASE_SERVICE_ROLE_KEY`: For administrative operations (server-side only).
+- `OPENAI_API_KEY`: For maintenance ticket analysis.
+- `STRIPE_SECRET_KEY`: For payment processing.
+
+---
 
 # Tech Stack & Guidelines
 
@@ -48,7 +92,24 @@ You are working on "OpenProperty," a modern Property Management System (PMS).
 - When touching `analyze-ticket` logic, strictly adhere to the "Facility Manager" persona defined in `spec.md`.
 - Ensure JSON output from LLMs is validated with Zod before saving to the database.
 
+---
+
+## 🔐 Security & RLS (Critical)
+
+Row Level Security (RLS) is strictly enforced on the Supabase database.
+- **Admins:** Have full access to all records.
+- **Landlords:** Can only view/manage properties they own and related units/leases/tickets.
+- **Tenants:** Can only view their own profile, their current lease, and maintenance tickets they submitted.
+
+Always ensure RLS policies are updated in `supabase/migrations/` when adding new tables.
+
+---
+
 # Critical Rules (Do Not Break)
+
 1. Never expose secret keys in client-side code.
 2. Do not use `useEffect` for initial data fetching; use Server Components.
 3. Always validate user permissions (Role check) inside Server Actions, even if RLS exists.
+4. Never use `// ...` placeholders when writing code - always write complete, executable code.
+5. Always handle `null`, `undefined`, and network errors defensively.
+6. If you are unsure about a variable name, database column, or library version, you MUST use your tools (grep/search) to find the answer first.
